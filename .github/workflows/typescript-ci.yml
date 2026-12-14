@@ -28,27 +28,14 @@ jobs:
             pkg.name = '@promptexecution/tomllm';
             fs.writeFileSync('pkg/package.json', JSON.stringify(pkg, null, 2));
           "
-      - name: Upload WASM artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: wasm-pkg
-          path: pkg/
-
-  publish-npm:
-    name: Publish to npm
-    needs: wasm-build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: wasm-pkg
-          path: pkg/
+      # Publishes from the job that built, so no GitHub artifact storage is needed.
       - uses: actions/setup-node@v4
+        if: startsWith(github.ref, 'refs/tags/v')
         with:
           node-version: "20"
           registry-url: "https://registry.npmjs.org"
-      - name: Publish
+      - name: Publish to npm
+        if: startsWith(github.ref, 'refs/tags/v')
         # wasm-pack generates pkg/package.json with @promptexecution/tomllm name
         run: npm publish --access public
         working-directory: pkg/

@@ -11,6 +11,9 @@ jobs:
   build:
     name: Build wheels (linux x86_64)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write  # required for PyPI Trusted Publishing (OIDC)
     steps:
       - uses: actions/checkout@v4
       - name: Build manylinux wheel
@@ -19,25 +22,9 @@ jobs:
           command: build
           args: --features python --release --out dist
           manylinux: auto
-      - name: Upload wheel artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: wheels-linux
-          path: dist/
-
-  publish-pypi:
-    name: Publish to PyPI
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      id-token: write  # required for PyPI Trusted Publishing (OIDC)
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: wheels-linux
-          path: dist/
-      - name: Publish
+      # Publishes from the job that built, so no GitHub artifact storage is needed.
+      - name: Publish to PyPI
+        if: startsWith(github.ref, 'refs/tags/v')
         # Trusted Publishing: no token needed once project is registered on PyPI
         # with this repo as a trusted publisher (https://pypi.org/manage/account/publishing/)
         # Fallback: set PYPI_API_TOKEN secret and use password auth below
